@@ -46,4 +46,13 @@ class NotesProvider extends ChangeNotifier {
     await saveNotes();
     notifyListeners();
   }
+
+  void updateNotes(int index, String newDescription, String subtitle) async {
+    notesList[index] = NotesModel(
+      notesText: newDescription,
+      subtitleField: subtitle,
+    );
+    await saveNotes();
+    notifyListeners();
+  }
 }

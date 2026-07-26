@@ -13,7 +13,7 @@ class NotesList extends StatelessWidget {
         return Scaffold(
           floatingActionButton: FloatingActionButton(
             onPressed: () async {
-              await shownotesDialogue(context, vM);
+              await shownotesDialogue(context: context, vM: vM);
             },
             child: Icon(Icons.add),
           ),
@@ -40,6 +40,30 @@ class NotesList extends StatelessWidget {
                               backgroundColor: Colors.orange,
                               label: 'Delete',
                             ),
+                            SlidableAction(
+                              onPressed: (contex) async {
+                                final currentNote = vM.notesList[index];
+                                final editDescriptionController =
+                                    TextEditingController(
+                                      text: currentNote.notesText,
+                                    );
+                                TextEditingController editSubtitleController =
+                                    TextEditingController(
+                                      text: currentNote.subtitleField,
+                                    );
+                                await shownotesDialogue(
+                                  context: context,
+                                  vM: vM,
+                                  descriptionC: editDescriptionController,
+                                  isEditing: true,
+                                  subtitleC: editSubtitleController,
+                                  index: index,
+                                );
+                              },
+                              icon: Icons.update,
+                              backgroundColor: Colors.green,
+                              label: 'Update',
+                            ),
                           ],
                         ),
                         child: ListTile(
@@ -64,63 +88,144 @@ class NotesList extends StatelessWidget {
     );
   }
 
-  Future<void> shownotesDialogue(BuildContext context, NotesProvider vM) async {
+  Future<void> shownotesDialogue({
+    required BuildContext context,
+    required NotesProvider vM,
+    TextEditingController? descriptionC,
+    TextEditingController? subtitleC,
+    bool isEditing = false,
+    int? index,
+  }) async {
     return showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          content: Column(
-            mainAxisSize: .min,
-            children: [
-              TextFormField(
-                controller: vM.descriptionController,
+        return !isEditing
+            ? AlertDialog(
+                content: Column(
+                  mainAxisSize: .min,
+                  children: [
+                    TextFormField(
+                      controller: vM.descriptionController,
 
-                decoration: InputDecoration(
-                  label: Text('description'),
+                      decoration: InputDecoration(
+                        label: Text('description'),
 
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 10),
+                    TextFormField(
+                      controller: vM.subtitleController,
+
+                      decoration: InputDecoration(
+                        label: Text('subtitle'),
+
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                actions: [
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                        },
+                        child: Text('Cancel'),
+                      ),
+                      SizedBox(width: 4),
+                      OutlinedButton(
+                        onPressed: () async {
+                          if (vM.descriptionController.text.isEmpty ||
+                              vM.subtitleController.text.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Description or Subtitle is Empty',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+                          vM.addNote(
+                            vM.descriptionController.text,
+                            vM.subtitleController.text,
+                          );
+                          vM.descriptionController.clear();
+                          vM.subtitleController.clear();
+                          Navigator.of(context).pop();
+                        },
+                        child: Text('Add Notes'),
+                      ),
+                    ],
                   ),
+                ],
+              )
+            : AlertDialog(
+                content: Column(
+                  mainAxisSize: .min,
+                  children: [
+                    TextFormField(
+                      controller: descriptionC,
+
+                      decoration: InputDecoration(
+                        label: Text('description'),
+
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 10),
+                    TextFormField(
+                      controller: subtitleC,
+
+                      decoration: InputDecoration(
+                        label: Text('subtitle'),
+
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              SizedBox(height: 10),
-              TextFormField(
-                controller: vM.subtitleController,
-
-                decoration: InputDecoration(
-                  label: Text('subtitle'),
-
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
+                actions: [
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                        },
+                        child: Text('Cancel'),
+                      ),
+                      SizedBox(width: 4),
+                      OutlinedButton(
+                        onPressed: () async {
+                          if (descriptionC != null &&
+                              subtitleC != null &&
+                              index != null) {
+                            vM.updateNotes(
+                              index,
+                              descriptionC.text,
+                              subtitleC.text,
+                            );
+                            subtitleC.clear();
+                            descriptionC.clear();
+                            Navigator.of(context).pop();
+                          }
+                        },
+                        child: Text('Update Notes'),
+                      ),
+                    ],
                   ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            Row(
-              children: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
-                  child: Text('Cancel'),
-                ),
-                SizedBox(width: 4),
-                OutlinedButton(
-                  onPressed: () async {
-                    vM.addNote(
-                      vM.descriptionController.text,
-                      vM.subtitleController.text,
-                    );
-                    Navigator.of(context).pop();
-                  },
-                  child: Text('Add Notes'),
-                ),
-              ],
-            ),
-          ],
-        );
+                ],
+              );
       },
     );
   }
